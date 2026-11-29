@@ -6,6 +6,7 @@ const GAME_IDS_WITH_GLOBAL_SKINS: ReadonlySet<string> = new Set<string>([
   "block-stack",
   "wall-breaker",
   "fruit-snake",
+  "frog-crossing",
 ]);
 
 export function hasGlobalSkins(gameId: string): boolean {
