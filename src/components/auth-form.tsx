@@ -1,13 +1,18 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import type { AuthError } from "@supabase/supabase-js";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
+import type { AuthError, Provider } from "@supabase/supabase-js";
 import { useAuth } from "@/components/auth-provider";
 import { USERNAME_PATTERN } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/client";
 
 type AuthMode = "sign-in" | "sign-up";
+
+type OAuthProvider = Extract<Provider, "google" | "github">;
+
+// Where Supabase sends the player back after Google or GitHub (see app/auth/callback/route.ts).
+const OAUTH_CALLBACK_PATH = "/auth/callback";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
@@ -22,7 +27,11 @@ const AUTH_ERROR_MESSAGES = {
   tooManyRequests: "Demasiados intentos. Espera un momento y vuelve a probar.",
   sessionNotStarted: "Cuenta creada, pero no se inició la sesión. Prueba a iniciar sesión.",
   unknown: "No se pudo completar la operación. Inténtalo de nuevo.",
+  oauthFailed: "No se pudo iniciar sesión con Google o GitHub. Inténtalo de nuevo.",
 } as const;
+
+// Value of `?error=` that /auth/callback sets when the OAuth sign-in fails.
+const OAUTH_ERROR_PARAM = "oauth";
 
 // Maps Supabase errors to Spanish messages; the raw error text is never shown to the player.
 function getAuthErrorMessage(error: AuthError): string {
@@ -46,7 +55,13 @@ function getAuthErrorMessage(error: AuthError): string {
   return AUTH_ERROR_MESSAGES.unknown;
 }
 
-export function AuthForm() {
+// Reads `?error=oauth` from the URL, so it must render inside <Suspense> (see app/auth/page.tsx).
+export function AuthFormWithUrlError() {
+  const hasOAuthError = useSearchParams().get("error") === OAUTH_ERROR_PARAM;
+  return <AuthForm initialErrorMessage={hasOAuthError ? AUTH_ERROR_MESSAGES.oauthFailed : null} />;
+}
+
+export function AuthForm({ initialErrorMessage = null }: { initialErrorMessage?: string | null }) {
   const router = useRouter();
   const { signOut } = useAuth();
   const [mode, setMode] = useState<AuthMode>("sign-in");
@@ -54,7 +69,20 @@ export function AuthForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(initialErrorMessage);
+  // Provider whose sign-in is in progress; the page stays disabled until the browser leaves.
+  const [connectingProvider, setConnectingProvider] = useState<OAuthProvider | null>(null);
+  const isBusy = isSubmitting || connectingProvider !== null;
+
+  // Going back from the provider's page can restore this page from the back/forward cache
+  // with the "connecting" state frozen; re-enable the form in that case.
+  useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setConnectingProvider(null);
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
 
   const changeMode = (nextMode: AuthMode) => {
     setMode(nextMode);
@@ -73,7 +101,7 @@ export function AuthForm() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSubmitting) return;
+    if (isBusy) return;
 
     const validationMessage = validateForm();
     if (validationMessage) {
@@ -125,6 +153,26 @@ export function AuthForm() {
     router.push("/games");
   };
 
+  const handleOAuthSignIn = async (provider: OAuthProvider) => {
+    if (isBusy) return;
+
+    setConnectingProvider(provider);
+    setErrorMessage(null);
+
+    try {
+      const { error } = await createClient().auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: `${window.location.origin}${OAUTH_CALLBACK_PATH}` },
+      });
+      if (!error) return; // The browser is already navigating to the provider.
+    } catch {
+      // Same handling as a returned error.
+    }
+
+    setErrorMessage(AUTH_ERROR_MESSAGES.oauthFailed);
+    setConnectingProvider(null);
+  };
+
   const handlePlayAsGuest = async () => {
     await signOut();
     router.push("/games");
@@ -154,7 +202,7 @@ export function AuthForm() {
             type="button"
             className={mode === "sign-in" ? "on" : ""}
             onClick={() => changeMode("sign-in")}
-            disabled={isSubmitting}
+            disabled={isBusy}
           >
             INICIAR SESIÓN
           </button>
@@ -162,7 +210,7 @@ export function AuthForm() {
             type="button"
             className={mode === "sign-up" ? "on" : ""}
             onClick={() => changeMode("sign-up")}
-            disabled={isSubmitting}
+            disabled={isBusy}
           >
             CREAR CUENTA
           </button>
@@ -173,6 +221,7 @@ export function AuthForm() {
             <div className="field slide-in">
               <label htmlFor="auth-username">Usuario</label>
               <input
+                disabled={connectingProvider !== null}
                 id="auth-username"
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
@@ -184,6 +233,7 @@ export function AuthForm() {
           <div className="field">
             <label htmlFor="auth-email">Correo electrónico</label>
             <input
+              disabled={connectingProvider !== null}
               id="auth-email"
               type="email"
               value={email}
@@ -195,6 +245,7 @@ export function AuthForm() {
           <div className="field">
             <label htmlFor="auth-password">Contraseña</label>
             <input
+              disabled={connectingProvider !== null}
               id="auth-password"
               type="password"
               value={password}
@@ -213,7 +264,7 @@ export function AuthForm() {
           <button
             className="btn lg"
             type="submit"
-            disabled={isSubmitting}
+            disabled={isBusy}
             style={{ width: "100%", marginTop: 8 }}
           >
             {submitLabel}
@@ -225,18 +276,28 @@ export function AuthForm() {
           className="btn ghost"
           style={{ width: "100%", marginTop: 10 }}
           onClick={handlePlayAsGuest}
-          disabled={isSubmitting}
+          disabled={isBusy}
         >
           JUGAR COMO INVITADO
         </button>
 
         <div className="auth-divider">O CONTINÚA CON</div>
         <div className="social">
-          <button className="btn ghost" type="button">
-            ◆&nbsp; GOOGLE
+          <button
+            className="btn ghost"
+            type="button"
+            onClick={() => handleOAuthSignIn("google")}
+            disabled={isBusy}
+          >
+            {connectingProvider === "google" ? "CONECTANDO…" : <>◆&nbsp; GOOGLE</>}
           </button>
-          <button className="btn ghost" type="button">
-            ▣&nbsp; GITHUB
+          <button
+            className="btn ghost"
+            type="button"
+            onClick={() => handleOAuthSignIn("github")}
+            disabled={isBusy}
+          >
+            {connectingProvider === "github" ? "CONECTANDO…" : <>▣&nbsp; GITHUB</>}
           </button>
         </div>
 
