@@ -54,6 +54,16 @@ const TOUCH_CONTROLS_BY_GAME_ID: ReadonlyMap<string, TouchControlsConfig> = new 
       action: null,
     },
   ],
+  [
+    "frog-crossing",
+    {
+      up: "ArrowUp", // one jump per tap
+      down: "ArrowDown",
+      left: "ArrowLeft",
+      right: "ArrowRight",
+      action: null,
+    },
+  ],
 ]);
 
 // null = the game has no gamepad.
