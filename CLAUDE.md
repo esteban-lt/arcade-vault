@@ -28,7 +28,7 @@ Arcade Vault: play games online and compete for the highest score (see `README.m
 
 - Next.js 16.4.6 (App Router, `src/app/`), React 19.3, TypeScript strict, Tailwind CSS 4 (`@tailwindcss/turbopack`). Alias `@/*` → `src/`.
 - **Breaking changes vs. training data**: read the guide in `node_modules/next/dist/docs/` before writing Next.js code (`AGENTS.md`). `next dev` rewrites `AGENTS.md`: commit it, don't strip it.
-- `next.config.ts`: `cacheComponents` + `partialPrefetching` (anything reading cookies/session goes inside `<Suspense>`); `allowedDevOrigins` holds a LAN IP for phone testing.
+- `next.config.ts`: `cacheComponents` + `partialPrefetching` (anything reading cookies/session goes inside `<Suspense>`); `allowedDevOrigins` holds a LAN IP for phone testing; `headers()` sends `nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy` on every route.
 - Middleware is `src/proxy.ts`: real 404 for unknown `/games/<id>` (a streamed `notFound()` keeps 200) and Supabase session refresh (keep `getClaims()` right after `createServerClient`).
 - Pages/layouts use the global `PageProps<"/route">` / `LayoutProps<"/">` types (no import).
 
@@ -43,6 +43,6 @@ Arcade Vault: play games online and compete for the highest score (see `README.m
 - **Player**: `components/game-player.tsx` (HUD, pause `P`/`Esc`, game over, save score, `touch-gamepad.tsx` on touch devices); `game-canvas.tsx` creates/destroys the engine.
 - **Adding a game** touches: engine folder, the 3 registries, a `GAMES` entry, `.cover-<id>` in `globals.css`, and a migration with `public.games.accepts_scores = true`.
 - **Supabase** (`@supabase/ssr`, publishable key, RLS): clients in `lib/supabase/` (`client.ts`, `server.ts`, `proxy.ts`). Schema in `supabase/migrations/`: `profiles` (trigger on sign-up; username rule mirrored in `lib/profile.ts`), `games`, `scores` (insert checks owner + `accepts_scores`), views `game_leaderboard`, `game_stats`. Apply via the Supabase MCP (`.mcp.json`), loading the `supabase` and `supabase-postgres-best-practices` skills first.
-- **Auth**: `components/auth-provider.tsx` (`useAuth()`, username uppercased; starts as guest for stable hydration). Email + password, or Google/GitHub OAuth (PKCE) via `app/auth/callback/route.ts` → `/games` or `/auth?error=oauth`; same-email identities auto-link. OAuth sign-ups get a username derived in `handle_new_user` (GitHub handle or Google name, never the email; `_2`, `_3`… on collision).
+- **Auth**: `components/auth-provider.tsx` (`useAuth()`, username uppercased; starts as guest for stable hydration). Email + password (sign-up checks `isStrongPassword` in `lib/password.ts`, mirroring the Supabase dashboard: 8+ chars with lower, upper, digit and symbol; sign-in doesn't), or Google/GitHub OAuth (PKCE) via `app/auth/callback/route.ts` → `/games` or `/auth?error=oauth`; same-email identities auto-link. OAuth sign-ups get a username derived in `handle_new_user` (GitHub handle or Google name, never the email; `_2`, `_3`… on collision).
 - **Leaderboard**: server reads in `lib/leaderboard.ts` (React `cache`); client-safe rules in `lib/leaderboard-format.ts`; saved by `saveScoreAction` (`app/games/[id]/play/actions.ts`).
 - **Contact**: `app/about/actions.ts` via Resend (honeypot + validation in `lib/contact.ts`). Env vars in `.env.example`.
