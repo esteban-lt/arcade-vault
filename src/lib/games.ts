@@ -76,9 +76,9 @@ export const GAMES: Game[] = [
   {
     id: "frog-crossing",
     title: "FROG CROSSING",
-    shortDescription: "Cruza la autopista de pixeles.",
+    shortDescription: "Cruza la carretera y el río saltando casilla a casilla.",
     longDescription:
-      "Salta entre carriles de coches a toda velocidad y troncos a la deriva en el río. Llega a los nenúfares antes de que se acabe el tiempo.",
+      "Salta con las flechas o WASD entre cinco carriles de coches y camiones y seis de troncos y tortugas que se sumergen. Llena las cinco bocas del otro lado antes de que se acabe el tiempo para completar la ronda. Cada ronda acelera los carriles y acorta el reloj, y tienes tres vidas.",
     category: "ARCADE",
     coverClassName: "cover-rana",
     accentColor: "green",
