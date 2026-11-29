@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import type { AuthError, Provider } from "@supabase/supabase-js";
 import { useAuth } from "@/components/auth-provider";
+import { isStrongPassword } from "@/lib/password";
 import { USERNAME_PATTERN } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/client";
 
@@ -23,7 +24,8 @@ const AUTH_ERROR_MESSAGES = {
   usernameTaken: "Ese usuario ya está en uso. Elige otro.",
   emailTaken: "Ese correo ya está registrado. Inicia sesión.",
   invalidCredentials: "Correo o contraseña incorrectos.",
-  weakPassword: "La contraseña es demasiado débil: usa al menos 6 caracteres.",
+  weakPassword:
+    "La contraseña debe tener al menos 8 caracteres, con mayúsculas, minúsculas, números y símbolos.",
   tooManyRequests: "Demasiados intentos. Espera un momento y vuelve a probar.",
   sessionNotStarted: "Cuenta creada, pero no se inició la sesión. Prueba a iniciar sesión.",
   unknown: "No se pudo completar la operación. Inténtalo de nuevo.",
@@ -95,6 +97,10 @@ export function AuthForm({ initialErrorMessage = null }: { initialErrorMessage?:
     if (!EMAIL_PATTERN.test(email.trim())) return AUTH_ERROR_MESSAGES.invalidEmail;
     if (mode === "sign-up" && !USERNAME_PATTERN.test(username.trim())) {
       return AUTH_ERROR_MESSAGES.invalidUsername;
+    }
+    // Only sign-up checks strength: older accounts may still use 6–7 character passwords.
+    if (mode === "sign-up" && !isStrongPassword(password)) {
+      return AUTH_ERROR_MESSAGES.weakPassword;
     }
     return null;
   };
