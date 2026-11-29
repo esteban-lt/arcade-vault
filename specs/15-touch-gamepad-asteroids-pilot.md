@@ -1,6 +1,6 @@
 # SPEC 15 — Gamepad táctil y player móvil
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 07, SPEC 08, SPEC 09, SPEC 14
 > **Date:** 2026-11-22
 > **Objective:** Hacer jugables los 4 juegos con engine en móviles y pantallas táctiles con un gamepad compartido en pantalla (4 flechas + 1 botón de acción) y un player compacto que funcione en vertical y en horizontal.
