@@ -17,6 +17,7 @@ Before implementing: reread the relevant guides in `node_modules/next/dist/docs/
 | `src/components/game-canvas.tsx` | Creates the `<canvas>`, creates the engine in `useEffect`, `destroy()` on cleanup, forwards `isPaused`, exposes `restart`/`endGame` | No (only its import in §3) |
 | `src/components/game-player.tsx` | HUD (Jugador, Puntuación, Vidas, Nivel), pause (`P`/`Esc`/button), FIN, modal "FIN DEL JUEGO", save button | No |
 | `src/lib/games/<game-id>/skins.ts`, `skin-draw.ts` + `src/lib/games/skin-registry.ts` | The 4 skins and `setSkin` (see `skins-guide.md`); one id in `GAME_IDS_WITH_GLOBAL_SKINS` | **Yes** |
+| `src/lib/games/touch-controls-registry.ts` | On-screen gamepad for touch devices: arrows + one action button mapped to the `KeyboardEvent.code` the engine already reads (`null` = disabled) | **Yes, one entry** |
 | `src/lib/games.ts` | `GAMES` catalog (UI, `proxy.ts`, `generateStaticParams`) | **Yes, one entry** (or edit an existing one) |
 | `src/app/globals.css` | `.cover-<id>` card cover | **Yes** |
 | `supabase/migrations/` + table `public.games` | Reference row with `accepts_scores` | **Yes, one migration** |
@@ -247,7 +248,7 @@ Steps: load the `supabase` skills; apply with the MCP `apply_migration` (name in
 - Each plan step leaves the app working and is verified with `npx tsc --noEmit` and `npm run lint` (plus `npm run build` at the end and whenever routes or CSS change).
 - Commits follow `/spec-impl` and `specs/.spec-config.yml` (`AutoCommitSteps`); outside that flow, only when the user confirms, with short lowercase English messages and no AI attribution.
 - The plan is implemented exactly as written: if the spec and this guide disagree, stop and ask (as `/spec-impl` requires) instead of silently following either one.
-- Out of scope by default (each one its own spec): sound, touch/gamepad, configurable keys, high-DPI canvas, automated tests, seeded randomness, contract changes to `GameSnapshot`, Home real data.
+- Out of scope by default (each one its own spec): sound, touch input beyond the shared gamepad entry, configurable keys, high-DPI canvas, automated tests, seeded randomness, contract changes to `GameSnapshot`, Home real data.
 
 ---
 
