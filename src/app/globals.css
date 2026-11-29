@@ -880,6 +880,9 @@ a {
     max-width: 1100px;
     margin: 32px auto;
     padding: 0 24px 64px;
+    /* Estimated height around the canvas (nav + bar + margins + CRT frame and status row),
+       used to cap the CRT so the whole canvas fits the viewport height. */
+    --player-chrome: 276px;
   }
   .player-hud {
     display: flex;
@@ -1016,6 +1019,11 @@ a {
 
   .crt {
     position: relative;
+    /* 4:3 screen as tall as the viewport allows (+48px = horizontal padding); never tiny */
+    width: 100%;
+    max-width: max(320px, calc((100vh - var(--player-chrome)) * 4 / 3 + 48px));
+    max-width: max(320px, calc((100dvh - var(--player-chrome)) * 4 / 3 + 48px));
+    margin-inline: auto;
     border-radius: 28px;
     background: #050507;
     padding: 24px;
@@ -1482,7 +1490,7 @@ a {
   /* Compact player for small screens (narrow, or landscape on a phone). Placed after the
      720px block above so it wins over .av-player padding. Layout only: not tied to touch. */
   @media (max-width: 720px), (orientation: landscape) and (max-height: 560px) {
-    .av-player { margin: 12px auto; padding: 0 12px 16px; }
+    .av-player { margin: 12px auto; padding: 0 12px 16px; --player-chrome: 176px; }
     .player-hud { gap: 8px 12px; padding: 8px 12px; margin-bottom: 8px; }
     .hud-stats { gap: 6px 16px; }
     .hud-stat { gap: 2px; }
@@ -1492,7 +1500,13 @@ a {
     .hud-actions .btn { padding: 8px 10px; font-size: 8px; letter-spacing: 0.1em; }
     .skin-select { padding: 8px 24px 8px 8px; font-size: 8px; background-position: right 8px center; }
     .player-stage { gap: 10px; }
-    .crt { padding: 8px; border-radius: 14px; box-shadow: 0 0 0 2px #1b1b22; }
+    .crt {
+      padding: 8px;
+      border-radius: 14px;
+      box-shadow: 0 0 0 2px #1b1b22;
+      max-width: max(240px, calc((100vh - var(--player-chrome)) * 4 / 3 + 16px));
+      max-width: max(240px, calc((100dvh - var(--player-chrome)) * 4 / 3 + 16px));
+    }
     .crt-screen { border-radius: 8px; }
     .crt-bottom { display: none; }
     /* auto margins center the modal and, unlike align-items: center, never clip its top */
@@ -1507,7 +1521,8 @@ a {
      row; the skin select takes the leftover width instead of pushing a button to a third row. */
   @media (max-width: 720px) and (orientation: portrait) {
     .hud-actions { width: 100%; flex-wrap: nowrap; }
-    .hud-actions .skin-select { flex: 1 1 0; min-width: 0; }
+    /* width: 0 drops the select's intrinsic width from the row's min-content (no overflow) */
+    .hud-actions .skin-select { flex: 1 1 0; min-width: 0; width: 0; }
   }
 
   /* Landscape on a phone: d-pad | canvas | action button. The canvas keeps 4:3 and takes the
@@ -1518,7 +1533,7 @@ a {
     body:has(.av-player) .av-nav { display: none; }
     /* single-row bar: stats on the left, buttons on the right */
     .player-hud, .hud-stats, .hud-actions { flex-wrap: nowrap; }
-    .av-player { --player-chrome: 100px; }
+    .av-player { --player-chrome: 116px; }
     .player-stage {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -1918,7 +1933,10 @@ a {
     .auth-tabs button,
     .auth-card .btn,
     .social .btn,
-    .contact-form .btn {
+    .contact-form .btn,
+    .hud-actions .btn,
+    .hud-actions .skin-select,
+    .modal .btn {
       min-height: 44px;
     }
     .lb-link { display: inline-flex; align-items: center; }
